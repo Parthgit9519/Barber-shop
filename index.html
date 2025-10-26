@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Barber Shop Appointment</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+  <div class="w-full max-w-lg bg-white shadow-xl rounded-2xl overflow-hidden">
+    <header class="bg-gradient-to-r from-indigo-600 to-blue-500 text-white px-5 py-4 flex items-center justify-between">
+      <h1 class="text-lg font-semibold tracking-wide">Book Appointment</h1>
+      <a href="admin.html" class="text-white/90 bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg text-sm">Admin Panel</a>
+    </header>
+
+    <div class="p-6">
+      <p class="text-sm text-gray-500 mb-3">Fill details to book your slot. It will appear in the admin panel.</p>
+
+      <div id="alert" class="hidden mb-3 rounded-lg px-3 py-2 text-sm"></div>
+
+      <form id="appointmentForm" novalidate class="space-y-4">
+        <div>
+          <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+          <input id="name" name="name" type="text" required minlength="2"
+                 placeholder="John Doe"
+                 class="w-full rounded-xl border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+          <input id="phone" name="phone" type="tel" required
+                
+                 
+
+                 placeholder="+91 98xxxxxxx"
+                 class="w-full rounded-xl border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          <p class="text-xs text-gray-400 mt-1">Digits, +, -, space, () allowed</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Appointment Date</label>
+            <input id="date" name="date" type="date" required
+                   class="w-full rounded-xl border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          </div>
+          <div>
+            <label for="time" class="block text-sm font-medium text-gray-700 mb-1">Appointment Time</label>
+            <input id="time" name="time" type="time" required
+                   class="w-full rounded-xl border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            <p class="text-xs text-gray-400 mt-1">Open 09:00–20:00</p>
+          </div>
+        </div>
+
+        <div>
+          <label for="service" class="block text-sm font-medium text-gray-700 mb-1">Service</label>
+          <select id="service" name="service" required
+                  class="w-full rounded-xl border border-gray-300 px-3 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            <option value="">Select service</option>
+            <option value="Haircut">Haircut</option>
+            <option value="Shave">Shave</option>
+            <option value="Beard Trim">Beard Trim</option>
+            <option value="Haircut + Shave">Haircut + Shave</option>
+            <option value="Kids Cut">Kids Cut</option>
+            <option value="Color">Color</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+          <textarea id="notes" name="notes" rows="3" placeholder="Any preferences or instructions"
+                    class="w-full rounded-xl border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+        </div>
+
+        <button type="submit"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition">
+          Book Now
+        </button>
+        <p class="text-center text-xs text-gray-500">Bookings are saved to this browser.</p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'barber_appointments_v1';
+
+    function getAppointments() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch { return []; }
+    }
+    function saveAppointments(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+    function showAlert(type, message) {
+      const el = document.getElementById('alert');
+      el.className = 'mb-3 rounded-lg px-3 py-2 text-sm ' +
+        (type === 'success'
+          ? 'bg-green-50 text-green-700 border border-green-200'
+          : 'bg-rose-50 text-rose-700 border border-rose-200');
+      el.textContent = message;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+    function initDateTimeConstraints() {
+      const dateInput = document.getElementById('date');
+      const timeInput = document.getElementById('time');
+      const t = new Date();
+      const yyyy = t.getFullYear();
+      const mm = String(t.getMonth() + 1).padStart(2, '0');
+      const dd = String(t.getDate()).padStart(2, '0');
+      dateInput.min = `${yyyy}-${mm}-${dd}`;
+      timeInput.min = '09:00';
+      timeInput.max = '20:00';
+      timeInput.step = 300; // 5 minutes
+    }
+    function markInvalid(input, invalid) {
+      input.classList.toggle('border-rose-400', invalid);
+      input.classList.toggle('focus:ring-rose-500', invalid);
+      input.classList.toggle('focus:border-rose-500', invalid);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initDateTimeConstraints();
+      const form = document.getElementById('appointmentForm');
+      const nameEl = document.getElementById('name');
+      const phoneEl = document.getElementById('phone');
+      const dateEl = document.getElementById('date');
+      const timeEl = document.getElementById('time');
+      const serviceEl = document.getElementById('service');
+      const notesEl = document.getElementById('notes');
+
+      // Ensure pattern is set (in case HTML changed)
+      phoneEl.setAttribute('pattern', '^[0-9+\\-\\s()]{7,15}$');
+      phoneEl.setAttribute('title', 'Use 7–15 chars: digits, + - space ()');
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        // Normalize values
+        nameEl.value = nameEl.value.trim();
+        phoneEl.value = phoneEl.value.trim();
+        notesEl.value = (notesEl.value || '').trim();
+
+        // Manual validation to give precise feedback
+        let ok = true;
+
+        // Name
+        if (nameEl.value.length < 2) { ok = false; markInvalid(nameEl, true); }
+        else { markInvalid(nameEl, false); }
+
+        // Phone
+        const phoneRe = /^[0-9+\-\s()]{7,15}$/;
+        if (!phoneRe.test(phoneEl.value)) { ok = false; markInvalid(phoneEl, true); }
+        else { markInvalid(phoneEl, false); }
+
+        // Date >= today
+        if (!dateEl.value) { ok = false; markInvalid(dateEl, true); }
+        else {
+          const todayStr = new Date().toISOString().slice(0,10);
+          if (dateEl.value < todayStr) { ok = false; markInvalid(dateEl, true); }
+          else { markInvalid(dateEl, false); }
+        }
+
+        // Time between 09:00 and 20:00
+        if (!timeEl.value || timeEl.value < '09:00' || timeEl.value > '20:00') {
+          ok = false; markInvalid(timeEl, true);
+        } else { markInvalid(timeEl, false); }
+
+        // Service selected
+        if (!serviceEl.value) { ok = false; markInvalid(serviceEl, true); }
+        else { markInvalid(serviceEl, false); }
+
+        // Native validity as fallback
+        // if (!ok || !form.checkValidity()) {
+        //   showAlert('error', 'Please fill all fields correctly.');
+        //   return;
+        // }
+
+        const data = {
+          id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()),
+          name: nameEl.value,
+          phone: phoneEl.value,
+          date: dateEl.value,
+          time: timeEl.value,
+          service: serviceEl.value,
+          notes: notesEl.value,
+          createdAt: new Date().toISOString(),
+          status: 'Booked'
+        };
+
+        const list = getAppointments();
+        list.push(data);
+        saveAppointments(list);
+
+        showAlert('success', 'Appointment booked successfully!');
+        form.reset();
+      });
+    });
+  </script>
+</body>
+</html>
